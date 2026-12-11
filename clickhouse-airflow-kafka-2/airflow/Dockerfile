@@ -10,3 +10,4 @@ USER airflow
 # Устанавливаем плагин
 #RUN pip install --no-cache-dir airflow-clickhouse-plugin
 RUN pip install --no-cache-dir apache-airflow-providers-clickhousedb
+RUN pip install --no-cache-dir apache-airflow-providers-apache-kafka

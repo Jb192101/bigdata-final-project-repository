@@ -180,8 +180,7 @@ CREATE TABLE storage.safeleak_clean
     raw_record_inserted_at DateTime64(3, 'Europe/Moscow'),
     record_inserted_at DateTime64(3, 'Europe/Moscow') DEFAULT now64(3, 'Europe/Moscow'),
 
-  
-INDEX idx_total_residual total_residual_current TYPE minmax GRANULARITY 1,
+    INDEX idx_total_residual total_residual_current TYPE minmax GRANULARITY 1,
 
     PROJECTION proj_entity_hourly (
         SELECT 
@@ -419,6 +418,7 @@ PARTITION BY toYYYYMM(hour)
 ORDER BY (entity_id, hour);
 
 DROP TABLE IF EXISTS data_marts.mv_safeleak_mart;
+
 CREATE MATERIALIZED VIEW data_marts.mv_safeleak_mart TO data_marts.safeleak_hourly_mart
 AS
 SELECT
@@ -432,6 +432,7 @@ FROM storage.safeleak_clean
 GROUP BY entity_id, hour;
 
 DROP VIEW IF EXISTS data_marts.v_safeleak_hourly;
+
 CREATE VIEW data_marts.v_safeleak_hourly AS
 SELECT
     entity_id,
