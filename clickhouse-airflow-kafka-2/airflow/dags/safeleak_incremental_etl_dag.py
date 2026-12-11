@@ -31,25 +31,26 @@ with DAG(
     max_active_runs=1,
     tags=["clickhouse", "safeleak", "lab8"],
 ) as dag:
-    wait_for_new_raw_data = SqlSensor(
-        task_id="wait_for_new_raw_data",
-        conn_id=CLICKHOUSE_CONN_ID,
-        sql="""
-            SELECT count()
-            FROM staging.safeleak_raw
-            WHERE record_inserted_at > (
-                SELECT max(raw_record_inserted_at)
-                FROM storage.safeleak_clean
-            )
-        """,
-        mode="reschedule",
-        poke_interval=30,
-        timeout=60 * 10,
-        do_xcom_push=True
-    )
 
     @task_group(group_id="load_group")
     def load_group():
+
+        wait_for_new_raw_data = SqlSensor(
+            task_id="wait_for_new_raw_data",
+            conn_id=CLICKHOUSE_CONN_ID,
+            sql="""
+                SELECT count()
+                FROM staging.safeleak_raw
+                WHERE record_inserted_at > (
+                    SELECT max(raw_record_inserted_at)
+                    FROM storage.safeleak_clean
+                )
+            """,
+            mode="reschedule",
+            poke_interval=30,
+            timeout=60 * 10,
+            do_xcom_push=True
+        )
 
         get_max_raw_inserted_at = SQLExecuteQueryOperator(
             task_id="get_max_raw_inserted_at",
@@ -181,6 +182,7 @@ with DAG(
         valid = load_valid_data()
         errors = load_error_data()
         
+        wait_for_new_raw_data >> get_max_raw_inserted_at
         get_max_raw_inserted_at >> valid
         get_max_raw_inserted_at >> errors
         
@@ -203,5 +205,6 @@ with DAG(
     check_task = get_check_results(load_result["valid"], load_result["errors"])
     notify_task = do_notify(check_task)
 
-    wait_for_new_raw_data >> get_max_raw_inserted_at >> load_result["max_raw_inserted_at"] >> load_result["valid"] >> check_task >> notify_task
-    wait_for_new_raw_data >> get_max_raw_inserted_at >> load_result["max_raw_inserted_at"] >> load_result["errors"] >> check_task >> notify_task
+    load_result["valid"] >> check_task
+    load_result["errors"] >> check_task
+    check_task >> notify_task

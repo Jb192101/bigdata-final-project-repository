@@ -5,7 +5,9 @@
 Прежде, чем поднимать контейнеры, стоит поменять адреса в docker-compose для Clickhouse, где это необходимо (по типу 192.168.*).
 
 Данные для входа в Apache Airflow:
+
 login: airflow
+
 password: airflow
 
 Команды на поднятие стенда:
@@ -30,9 +32,9 @@ docker exec -it kafka-kraft-single /opt/kafka/bin/kafka-topics.sh \
 
 Также предварительно в Apache Airflow надо создать соединения click_test и kafka_default:
 
-![click_test](images/00_configs_for_click_test.png)
-
 Тут в поле password (для click_test) тоже надо вписать admin.
+
+![click_test](images/00_configs_for_click_test.png)
 
 ![kafka_default](images/01_configs_for_kafka_default.png)
 
