@@ -348,7 +348,6 @@ q0 as (
 SELECT
     *,
     multiIf(
-        yt._error IS NOT NULL, 'kafka_json_parse_error',
         toDateTimeOrNull(yt.timestamp, 'Europe/Moscow') IS NULL, 'invalid_timestamp_format',
         toFloat64OrNull(yt.total_power) < 0, 'negative_total_power',
         toFloat64OrNull(yt.total_residual_current) < 0, 'negative_total_residual_current',
@@ -366,6 +365,7 @@ SELECT
         toFloat64OrNull(yt.branch_12_power) < 0 OR toFloat64OrNull(yt.branch_12_current) < 0, 'negative_branch_12_value',
         toInt32OrNull(yt.synthetic_variant) IS NULL, 'invalid_synthetic_variant',
         yt.entity_id IS NULL OR yt.entity_id = '', 'empty_entity_id',
+        yt._error IS NOT NULL, 'kafka_json_parse_error',
         'unknown_error'
     ) AS error_reason
 FROM q0 yt
