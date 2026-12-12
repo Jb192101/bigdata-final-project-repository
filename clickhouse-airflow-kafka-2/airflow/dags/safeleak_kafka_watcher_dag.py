@@ -34,7 +34,7 @@ with DAG(
         topics=[TOPIC_NAME],
         apply_function="safeleak_kafka_watcher_dag.check_kafka_message",
         poll_timeout=5,
-        poll_interval=10,
+        poll_interval=10
     )
 
     consume_microbatch = ConsumeFromTopicOperator(

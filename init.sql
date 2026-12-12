@@ -1,3 +1,7 @@
+CREATE DATABASE staging;
+CREATE DATABASE storage;
+CREATE DATABASE data_marts;
+
 DROP TABLE IF EXISTS staging.safeleak_queue;
 
 CREATE TABLE staging.safeleak_queue
@@ -180,6 +184,7 @@ CREATE TABLE storage.safeleak_clean
     raw_record_inserted_at DateTime64(3, 'Europe/Moscow'),
     record_inserted_at DateTime64(3, 'Europe/Moscow') DEFAULT now64(3, 'Europe/Moscow'),
 
+    INDEX idx_branch_1_current branch_1_current TYPE minmax GRANULARITY 1,
     INDEX idx_total_residual total_residual_current TYPE minmax GRANULARITY 1,
 
     PROJECTION proj_entity_hourly (
