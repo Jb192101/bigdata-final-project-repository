@@ -1,6 +1,6 @@
-CREATE DATABASE staging;
-CREATE DATABASE storage;
-CREATE DATABASE data_marts;
+CREATE DATABASE IF NOT EXISTS staging;
+CREATE DATABASE IF NOT EXISTS storage;
+CREATE DATABASE IF NOT EXISTS data_marts;
 
 DROP TABLE IF EXISTS staging.safeleak_queue;
 
@@ -102,45 +102,58 @@ TTL toDateTime(record_inserted_at) + INTERVAL 30 DAY DELETE;
 DROP TABLE IF EXISTS staging.mv_safeleak_kafka;
 
 CREATE MATERIALIZED VIEW staging.mv_safeleak_kafka TO staging.safeleak_raw
+(
+    timestamp Nullable(String),
+    total_residual_current Nullable(String),
+    total_power Nullable(String),
+    branch_1_power Nullable(String),
+    branch_1_current Nullable(String),
+    branch_2_power Nullable(String),
+    branch_2_current Nullable(String),
+    branch_3_power Nullable(String),
+    branch_3_current Nullable(String),
+    branch_4_power Nullable(String),
+    branch_4_current Nullable(String),
+    branch_5_power Nullable(String),
+    branch_5_current Nullable(String),
+    branch_6_power Nullable(String),
+    branch_6_current Nullable(String),
+    branch_7_power Nullable(String),
+    branch_7_current Nullable(String),
+    branch_8_power Nullable(String),
+    branch_8_current Nullable(String),
+    branch_9_power Nullable(String),
+    branch_9_current Nullable(String),
+    branch_10_power Nullable(String),
+    branch_10_current Nullable(String),
+    branch_11_power Nullable(String),
+    branch_11_current Nullable(String),
+    branch_12_power Nullable(String),
+    branch_12_current Nullable(String),
+    synthetic_variant Nullable(String),
+    segment_id Nullable(String),
+    entity_id Nullable(String),
+    _message_timestamp Nullable(DateTime64(3, 'Europe/Moscow')),
+    record_inserted_at DateTime64(3, 'Europe/Moscow'),
+    _topic LowCardinality(String),
+    _partition UInt64,
+    _offset UInt64,
+    _error Nullable(String),
+    _raw_message Nullable(String)
+)
 AS
 SELECT
-    timestamp,
-    total_residual_current,
-    total_power,
-    branch_1_power,
-    branch_1_current,
-    branch_2_power,
-    branch_2_current,
-    branch_3_power,
-    branch_3_current,
-    branch_4_power,
-    branch_4_current,
-    branch_5_power,
-    branch_5_current,
-    branch_6_power,
-    branch_6_current,
-    branch_7_power,
-    branch_7_current,
-    branch_8_power,
-    branch_8_current,
-    branch_9_power,
-    branch_9_current,
-    branch_10_power,
-    branch_10_current,
-    branch_11_power,
-    branch_11_current,
-    branch_12_power,
-    branch_12_current,
-    synthetic_variant,
-    segment_id,
-    entity_id,
-    now64(3, 'Europe/Moscow') AS _message_timestamp,
+    timestamp, total_residual_current, total_power,
+    branch_1_power, branch_1_current, branch_2_power, branch_2_current,
+    branch_3_power, branch_3_current, branch_4_power, branch_4_current,
+    branch_5_power, branch_5_current, branch_6_power, branch_6_current,
+    branch_7_power, branch_7_current, branch_8_power, branch_8_current,
+    branch_9_power, branch_9_current, branch_10_power, branch_10_current,
+    branch_11_power, branch_11_current, branch_12_power, branch_12_current,
+    synthetic_variant, segment_id, entity_id,
+    _timestamp_ms AS _message_timestamp,
     now64(3, 'Europe/Moscow') AS record_inserted_at,
-    _topic,
-    _partition,
-    _offset,
-    _error,
-    _raw_message
+    _topic, _partition, _offset, _error, _raw_message
 FROM staging.safeleak_queue;
 
 --
@@ -183,23 +196,28 @@ CREATE TABLE storage.safeleak_clean
     entity_id LowCardinality(String),
     raw_record_inserted_at DateTime64(3, 'Europe/Moscow'),
     record_inserted_at DateTime64(3, 'Europe/Moscow') DEFAULT now64(3, 'Europe/Moscow'),
-
-    INDEX idx_branch_1_current branch_1_current TYPE minmax GRANULARITY 1,
-    INDEX idx_total_residual total_residual_current TYPE minmax GRANULARITY 1,
-
-    PROJECTION proj_entity_hourly (
-        SELECT 
-            entity_id,
-            toStartOfHour(event_time) AS hour,
-            avg(total_residual_current) AS avg_residual,
-            max(total_power) AS max_power
-        GROUP BY entity_id, toStartOfHour(event_time)
-    )
-
 )
 ENGINE = MergeTree
 PARTITION BY toYYYYMM(event_time)
 ORDER BY (entity_id, event_time);
+
+ALTER TABLE storage.safeleak_clean DROP INDEX IF EXISTS idx_branch_1_current;
+ALTER TABLE storage.safeleak_clean
+  ADD INDEX idx_branch_1_current branch_1_current TYPE minmax GRANULARITY 1;
+
+ALTER TABLE storage.safeleak_clean DROP INDEX IF EXISTS idx_total_residual;
+ALTER TABLE storage.safeleak_clean
+  ADD INDEX idx_total_residual total_residual_current TYPE minmax GRANULARITY 1;
+
+ALTER TABLE storage.safeleak_clean
+ADD PROJECTION IF NOT EXISTS proj_entity_hourly (
+    SELECT 
+        entity_id,
+        toStartOfHour(event_time) AS hour,
+        avg(total_residual_current) AS avg_residual,
+        max(total_power) AS max_power
+    GROUP BY entity_id, toStartOfHour(event_time)
+);
 
 --
 
@@ -303,7 +321,8 @@ SELECT
 FROM q0 yt
 WHERE 1=1
     AND NOT (
-        toDateTimeOrNull(yt.timestamp, 'Europe/Moscow') IS NULL
+        (length(yt._error) > 0)
+        OR toDateTimeOrNull(yt.timestamp, 'Europe/Moscow') IS NULL
         OR toFloat64OrNull(yt.total_power) IS NULL OR toFloat64OrNull(yt.total_power) < 0
         OR toFloat64OrNull(yt.total_residual_current) IS NULL OR toFloat64OrNull(yt.total_residual_current) < 0
         OR toFloat64OrNull(yt.branch_1_power) IS NULL OR toFloat64OrNull(yt.branch_1_power) < 0
@@ -332,7 +351,6 @@ WHERE 1=1
         OR toFloat64OrNull(yt.branch_12_current) IS NULL OR toFloat64OrNull(yt.branch_12_current) < 0
         OR toInt32OrNull(yt.synthetic_variant) IS NULL
         OR yt.entity_id IS NULL OR yt.entity_id = ''
-        OR (yt._error IS NOT NULL AND yt._error != '')
     );
 
 
@@ -352,6 +370,7 @@ q0 as (
 SELECT
     *,
     multiIf(
+        (length(yt._error) > 0), 'kafka_json_parse_error',
         toDateTimeOrNull(yt.timestamp, 'Europe/Moscow') IS NULL, 'invalid_timestamp_format',
         toFloat64OrNull(yt.total_power) < 0, 'negative_total_power',
         toFloat64OrNull(yt.total_residual_current) < 0, 'negative_total_residual_current',
@@ -369,12 +388,12 @@ SELECT
         toFloat64OrNull(yt.branch_12_power) < 0 OR toFloat64OrNull(yt.branch_12_current) < 0, 'negative_branch_12_value',
         toInt32OrNull(yt.synthetic_variant) IS NULL, 'invalid_synthetic_variant',
         yt.entity_id IS NULL OR yt.entity_id = '', 'empty_entity_id',
-        yt._error IS NOT NULL, 'kafka_json_parse_error',
         'unknown_error'
     ) AS error_reason
 FROM q0 yt
 WHERE
-    toDateTimeOrNull(yt.timestamp, 'Europe/Moscow') IS NULL
+    (length(yt._error) > 0)
+    OR toDateTimeOrNull(yt.timestamp, 'Europe/Moscow') IS NULL
     OR toFloat64OrNull(yt.total_power) IS NULL OR toFloat64OrNull(yt.total_power) < 0
     OR toFloat64OrNull(yt.total_residual_current) IS NULL OR toFloat64OrNull(yt.total_residual_current) < 0
     OR toFloat64OrNull(yt.branch_1_power) IS NULL OR toFloat64OrNull(yt.branch_1_power) < 0
@@ -402,8 +421,7 @@ WHERE
     OR toFloat64OrNull(yt.branch_12_power) IS NULL OR toFloat64OrNull(yt.branch_12_power) < 0
     OR toFloat64OrNull(yt.branch_12_current) IS NULL OR toFloat64OrNull(yt.branch_12_current) < 0
     OR toInt32OrNull(yt.synthetic_variant) IS NULL
-    OR yt.entity_id IS NULL OR yt.entity_id = ''
-    OR (yt._error IS NOT NULL AND yt._error != '');
+    OR yt.entity_id IS NULL OR yt.entity_id = '';
 
 --
 
@@ -425,6 +443,14 @@ ORDER BY (entity_id, hour);
 DROP TABLE IF EXISTS data_marts.mv_safeleak_mart;
 
 CREATE MATERIALIZED VIEW data_marts.mv_safeleak_mart TO data_marts.safeleak_hourly_mart
+(
+    entity_id LowCardinality(String),
+    hour DateTime,
+    events_cnt AggregateFunction(count),
+    avg_residual AggregateFunction(avg, Float64),
+    max_power AggregateFunction(max, Float64),
+    p95_branch_1_current AggregateFunction(quantileTDigest(0.95), Float64)
+)
 AS
 SELECT
     entity_id,

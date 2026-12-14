@@ -105,7 +105,16 @@ with DAG(
                 branch_9_power, branch_9_current, branch_10_power, branch_10_current,
                 branch_11_power, branch_11_current, branch_12_power, branch_12_current,
                 synthetic_variant, segment_id, entity_id, raw_record_inserted_at)
-                SELECT * FROM staging.safeleak_valid_view(
+                SELECT
+                    event_time, total_residual_current, total_power, 
+                    branch_1_power, branch_1_current, branch_2_power, branch_2_current,
+                    branch_3_power, branch_3_current, branch_4_power, branch_4_current,
+                    branch_5_power, branch_5_current, branch_6_power, branch_6_current,
+                    branch_7_power, branch_7_current, branch_8_power, branch_8_current,
+                    branch_9_power, branch_9_current, branch_10_power, branch_10_current,
+                    branch_11_power, branch_11_current, branch_12_power, branch_12_current,
+                    synthetic_variant, segment_id, entity_id, '{param2}' as raw_record_inserted_at
+                FROM staging.safeleak_valid_view(
                     inserted_at_start = '{param1}',
                     inserted_at_end = '{param2}'
                 )
@@ -154,7 +163,7 @@ with DAG(
                 branch_7_power, branch_7_current, branch_8_power, branch_8_current,
                 branch_9_power, branch_9_current, branch_10_power, branch_10_current,
                 branch_11_power, branch_11_current, branch_12_power, branch_12_current,
-                synthetic_variant, segment_id, entity_id,
+                synthetic_variant, segment_id, entity_id, 
                 _topic, _partition, _offset, _error, _raw_message,
                 raw_record_inserted_at, error_reason)
                 SELECT
@@ -165,9 +174,9 @@ with DAG(
                     branch_7_power, branch_7_current, branch_8_power, branch_8_current,
                     branch_9_power, branch_9_current, branch_10_power, branch_10_current,
                     branch_11_power, branch_11_current, branch_12_power, branch_12_current,
-                    synthetic_variant, segment_id, entity_id,
+                    synthetic_variant, segment_id, entity_id, 
                     _topic, _partition, _offset, _error, _raw_message,
-                    record_inserted_at AS raw_record_inserted_at, error_reason
+                    '{param2}' as raw_record_inserted_at, error_reason
                 FROM staging.safeleak_errors_view(
                     inserted_at_start = '{param1}',
                     inserted_at_end = '{param2}'

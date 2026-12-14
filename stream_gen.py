@@ -34,18 +34,19 @@ def main():
         while True:
             row = random.choice(rows)
             
-            # Inject business error every 5th message
+            # Inject business error every 5th and 7th message
+            log_tag = "ERROR_ROW"
             if i % 5 == 0:
                 row["total_power"] = "-100.0"
+            elif i % 7 == 0:
                 row["timestamp"] = "not-a-date"
-                log_tag = "ERROR_ROW"
             else:
                 log_tag = "VALID_ROW"
 
             json_str = json.dumps(row, ensure_ascii=False)
 
-            # Inject broken JSON every 25th message
-            if i % 25 == 0:
+            # Inject broken JSON every 24th message
+            if i % 24 == 0:
                 json_str = json_str[:-1]
                 log_tag = "BROKEN_JSON"
 
