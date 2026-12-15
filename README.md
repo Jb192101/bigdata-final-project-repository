@@ -43,7 +43,6 @@ docker exec -it kafka-kraft-single /opt/kafka/bin/kafka-topics.sh \
   "bootstrap.servers": "kafka:9092",
   "group.id": "clickhouse_safeleak_group_dag",
   "security.protocol": "PLAINTEXT",
-  "auto.offset.reset": "earliest",
   "enable.auto.commit": "false"
 }
 ```
