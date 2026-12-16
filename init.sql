@@ -191,7 +191,7 @@ CREATE TABLE storage.safeleak_clean
     branch_12_power Float64,
     branch_12_current Float64,
     
-    synthetic_variant Int32,
+    synthetic_variant Enum8('real' = 0, 'synthetic_v1' = 1, 'synthetic_v2' = 2),
     segment_id LowCardinality(String),
     entity_id LowCardinality(String),
     raw_record_inserted_at DateTime64(3, 'Europe/Moscow'),
@@ -314,7 +314,12 @@ SELECT
     toFloat64(branch_11_current) AS branch_11_current,
     toFloat64(branch_12_power) AS branch_12_power,
     toFloat64(branch_12_current) AS branch_12_current,
-    toInt32(synthetic_variant) AS synthetic_variant,
+    multiIf(
+        synthetic_variant = '0', CAST('real' AS Enum8('real' = 0, 'synthetic_v1' = 1, 'synthetic_v2' = 2)),
+        synthetic_variant = '1', CAST('synthetic_v1' AS Enum8('real' = 0, 'synthetic_v1' = 1, 'synthetic_v2' = 2)),
+        synthetic_variant = '2', CAST('synthetic_v2' AS Enum8('real' = 0, 'synthetic_v1' = 1, 'synthetic_v2' = 2)),
+        NULL
+    ) AS synthetic_variant,
     segment_id,
     entity_id,
     record_inserted_at AS raw_record_inserted_at
@@ -349,7 +354,12 @@ WHERE 1=1
         OR toFloat64OrNull(yt.branch_11_current) IS NULL OR toFloat64OrNull(yt.branch_11_current) < 0
         OR toFloat64OrNull(yt.branch_12_power) IS NULL OR toFloat64OrNull(yt.branch_12_power) < 0
         OR toFloat64OrNull(yt.branch_12_current) IS NULL OR toFloat64OrNull(yt.branch_12_current) < 0
-        OR toInt32OrNull(yt.synthetic_variant) IS NULL
+        OR multiIf(
+            yt.synthetic_variant = '0', CAST('real' AS Enum8('real' = 0, 'synthetic_v1' = 1, 'synthetic_v2' = 2)),
+            yt.synthetic_variant = '1', CAST('synthetic_v1' AS Enum8('real' = 0, 'synthetic_v1' = 1, 'synthetic_v2' = 2)),
+            yt.synthetic_variant = '2', CAST('synthetic_v2' AS Enum8('real' = 0, 'synthetic_v1' = 1, 'synthetic_v2' = 2)),
+            NULL
+        ) IS NULL
         OR yt.entity_id IS NULL OR yt.entity_id = ''
     );
 
@@ -386,7 +396,12 @@ SELECT
         toFloat64OrNull(yt.branch_10_power) < 0 OR toFloat64OrNull(yt.branch_10_current) < 0, 'negative_branch_10_value',
         toFloat64OrNull(yt.branch_11_power) < 0 OR toFloat64OrNull(yt.branch_11_current) < 0, 'negative_branch_11_value',
         toFloat64OrNull(yt.branch_12_power) < 0 OR toFloat64OrNull(yt.branch_12_current) < 0, 'negative_branch_12_value',
-        toInt32OrNull(yt.synthetic_variant) IS NULL, 'invalid_synthetic_variant',
+        multiIf(
+            yt.synthetic_variant = '0', CAST('real' AS Enum8('real' = 0, 'synthetic_v1' = 1, 'synthetic_v2' = 2)),
+            yt.synthetic_variant = '1', CAST('synthetic_v1' AS Enum8('real' = 0, 'synthetic_v1' = 1, 'synthetic_v2' = 2)),
+            yt.synthetic_variant = '2', CAST('synthetic_v2' AS Enum8('real' = 0, 'synthetic_v1' = 1, 'synthetic_v2' = 2)),
+            NULL
+        ) IS NULL, 'invalid_synthetic_variant',
         yt.entity_id IS NULL OR yt.entity_id = '', 'empty_entity_id',
         'unknown_error'
     ) AS error_reason
@@ -420,7 +435,12 @@ WHERE
     OR toFloat64OrNull(yt.branch_11_current) IS NULL OR toFloat64OrNull(yt.branch_11_current) < 0
     OR toFloat64OrNull(yt.branch_12_power) IS NULL OR toFloat64OrNull(yt.branch_12_power) < 0
     OR toFloat64OrNull(yt.branch_12_current) IS NULL OR toFloat64OrNull(yt.branch_12_current) < 0
-    OR toInt32OrNull(yt.synthetic_variant) IS NULL
+    OR multiIf(
+        yt.synthetic_variant = '0', CAST('real' AS Enum8('real' = 0, 'synthetic_v1' = 1, 'synthetic_v2' = 2)),
+        yt.synthetic_variant = '1', CAST('synthetic_v1' AS Enum8('real' = 0, 'synthetic_v1' = 1, 'synthetic_v2' = 2)),
+        yt.synthetic_variant = '2', CAST('synthetic_v2' AS Enum8('real' = 0, 'synthetic_v1' = 1, 'synthetic_v2' = 2)),
+        NULL
+    ) IS NULL
     OR yt.entity_id IS NULL OR yt.entity_id = '';
 
 --

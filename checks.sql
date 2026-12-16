@@ -6,7 +6,7 @@ GROUP BY error_reason;
 
 -- Сравнение характеристик запросов с skip индексами, проекцией и без них
 
-SELECT 
+SELECT
     toStartOfHour(toDateTimeOrNull(timestamp, 'Europe/Moscow')) AS hour,
     count() AS total_events,
     avg(toFloat64OrNull(total_residual_current)) AS avg_residual,
@@ -17,7 +17,7 @@ GROUP BY hour
 ORDER BY hour
 SETTINGS use_query_cache = 0;
 
-SELECT 
+SELECT
     toStartOfHour(event_time) AS hour,
     count() AS total_events,
     avg(total_residual_current) AS avg_residual,
@@ -27,21 +27,17 @@ GROUP BY hour
 ORDER BY hour
 SETTINGS use_query_cache = 0, optimize_use_projections = 0;
 
-ALTER TABLE storage.safeleak_clean MATERIALIZE INDEX idx_branch_1_current;
-ALTER TABLE storage.safeleak_clean MATERIALIZE INDEX idx_total_residual;
-ALTER TABLE storage.safeleak_clean MATERIALIZE PROJECTION proj_entity_hourly;
-
 SELECT 
-    toStartOfHour(event_time) AS hour,
-    count() AS total_events,
-    avg(total_residual_current) AS avg_residual,
+    entity_id,
+    toStartOfHour(event_time) AS hour, 
+    avg(total_residual_current) AS avg_residual, 
     queryID() AS query_id
 FROM storage.safeleak_clean
-GROUP BY hour
-ORDER BY hour
-SETTINGS use_query_cache = 0;
+GROUP BY entity_id, hour
+ORDER BY entity_id, hour
+SETTINGS use_query_cache = 0, optimize_use_projections = 1, force_optimize_projection = 1;
 
-SELECT 
+SELECT
     hour,
     countMerge(events_cnt) AS total_events,
     avgMerge(avg_residual) AS avg_residual,
@@ -69,16 +65,21 @@ WHERE type = 'QueryFinish'
 -- Вывод информации об использовании индексов
 
 EXPLAIN indexes = 1
-SELECT count() 
-FROM storage.safeleak_clean 
+SELECT count()
+FROM storage.safeleak_clean
 WHERE branch_1_current = 0.5
-SETTINGS use_query_cache = 0, optimize_use_projections = 0, use_skip_indexes = 1, force_data_skipping_indices = 'idx_branch_1_current';
+SETTINGS use_query_cache = 0,
+         optimize_use_projections = 0,
+         use_skip_indexes = 1,
+         force_data_skipping_indices = 'idx_branch_1_current';
 
 EXPLAIN indexes = 1
-SELECT 
-    entity_id, 
-    toStartOfHour(event_time) AS hour, 
-    avg(total_residual_current) 
-FROM storage.safeleak_clean 
+SELECT
+    entity_id,
+    toStartOfHour(event_time) AS hour,
+    avg(total_residual_current)
+FROM storage.safeleak_clean
 GROUP BY entity_id, hour
-SETTINGS use_query_cache = 0, force_optimize_projection = 1;
+SETTINGS use_query_cache = 0,
+         optimize_use_projections = 1,
+         force_optimize_projection = 1;
